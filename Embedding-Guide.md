@@ -62,7 +62,8 @@ fun EmbeddableTerminal(
     onExit: ((Int) -> Unit)? = null,
     onReady: (() -> Unit)? = null,
     contextMenuItems: List<ContextMenuElement> = emptyList(),
-    onLinkClick: ((String) -> Unit)? = null,
+    onLinkClick: ((HyperlinkInfo) -> Boolean)? = null,
+    hyperlinkRegistry: HyperlinkRegistry = HyperlinkDetector.registry,
     modifier: Modifier = Modifier
 )
 ```
@@ -83,7 +84,8 @@ fun EmbeddableTerminal(
 | `onExit` | `(Int) -> Unit` | Process exit callback |
 | `onReady` | `() -> Unit` | Terminal ready callback |
 | `contextMenuItems` | `List<ContextMenuElement>` | Custom context menu items |
-| `onLinkClick` | `(String) -> Unit` | Custom link handler |
+| `onLinkClick` | `(HyperlinkInfo) -> Boolean` | Custom link handler; return `true` if handled, `false` for default |
+| `hyperlinkRegistry` | `HyperlinkRegistry` | Custom hyperlink patterns (e.g., JIRA tickets) |
 
 ---
 
@@ -92,14 +94,24 @@ fun EmbeddableTerminal(
 ```kotlin
 val state = rememberEmbeddableTerminalState()
 
-// Write to terminal
+// Write text to terminal
 state.write("ls -la\n")
 
-// Check if ready
-if (state.isReady) {
+// Send control signals
+state.sendCtrlC()  // Interrupt (like pressing Ctrl+C)
+state.sendCtrlD()  // EOF (like pressing Ctrl+D)
+state.sendCtrlZ()  // Suspend (like pressing Ctrl+Z)
+
+// Send raw bytes
+state.sendInput(byteArrayOf(0x03))  // Same as sendCtrlC()
+
+// Check connection status
+if (state.isConnected) {
     state.write("echo 'Hello!'\n")
 }
 ```
+
+All input methods are asynchronous and share a FIFO queue, ensuring ordered delivery.
 
 ---
 
@@ -175,14 +187,24 @@ EmbeddableTerminal(
 
 ```kotlin
 EmbeddableTerminal(
-    onLinkClick = { url ->
-        // Custom handling - e.g., in-app browser
-        myBrowser.open(url)
+    onLinkClick = { info ->
+        when (info.type) {
+            HyperlinkType.FILE -> {
+                openInEditor(info.url)
+                true  // Handled
+            }
+            HyperlinkType.FOLDER -> {
+                openInFileBrowser(info.url)
+                true  // Handled
+            }
+            else -> false  // Use default browser
+        }
     }
 )
 ```
 
-Default behavior opens links in the system browser.
+The callback receives `HyperlinkInfo` with link metadata (type, url, patternId, isFile, isFolder).
+Return `true` if handled, `false` to use default behavior (system browser/finder).
 
 ---
 
@@ -258,6 +280,54 @@ See the [embedded-example](https://github.com/kshivang/BossTerm/tree/master/embe
 
 ```bash
 ./gradlew :embedded-example:run
+```
+
+---
+
+## Migration Guide
+
+### v1.0.65+ Breaking Changes
+
+#### `onLinkClick` Signature Change
+
+The `onLinkClick` callback now returns `Boolean` to support fallback behavior:
+
+```kotlin
+// Before (v1.0.64 and earlier)
+onLinkClick: ((HyperlinkInfo) -> Unit)? = null
+
+// After (v1.0.65+)
+onLinkClick: ((HyperlinkInfo) -> Boolean)? = null
+```
+
+**Migration:**
+
+```kotlin
+// Before
+EmbeddableTerminal(
+    onLinkClick = { info -> openCustomHandler(info.url) }
+)
+
+// After - return true if handled, false for default behavior
+EmbeddableTerminal(
+    onLinkClick = { info ->
+        openCustomHandler(info.url)
+        true  // Handled - skip default behavior
+    }
+)
+```
+
+Return `false` to fall back to default behavior (open in browser/finder):
+
+```kotlin
+EmbeddableTerminal(
+    onLinkClick = { info ->
+        when (info.type) {
+            HyperlinkType.FILE -> { openInEditor(info.url); true }
+            else -> false  // Use default behavior
+        }
+    }
+)
 ```
 
 ---
