@@ -13,6 +13,7 @@ Welcome to the **BossTerm** wiki! BossTerm is a modern, high-performance termina
 | [[Configuration]] | Settings and customization options |
 | [[Keyboard-Shortcuts]] | Full keyboard shortcut reference |
 | [[Shell-Integration]] | OSC 7 and OSC 133 shell setup |
+| [[Session-Sharing]] | Watch & control a terminal from any device (web viewer, QR, tunnels, E2E) |
 
 ---
 
@@ -22,6 +23,7 @@ Welcome to the **BossTerm** wiki! BossTerm is a modern, high-performance termina
 |---------|-------------|
 | [[Embedding-Guide]] | Embed a single terminal in your app |
 | [[Tabbed-Terminal-Guide]] | Full-featured tabbed terminal embedding |
+| [[MCP-Server]] | Expose tabs to MCP clients (Claude Code, Codex, Gemini, OpenCode) |
 | [[API-Reference]] | Complete API documentation |
 | [[Troubleshooting]] | Common issues and solutions |
 
